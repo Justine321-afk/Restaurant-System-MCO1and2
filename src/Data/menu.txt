@@ -1,0 +1,49 @@
+Main Dish, Pork Adobo, 18.00
+Main Dish, Chicken Parmesan, 22.00
+Main Dish, Beef Stroganoff, 28.00
+Main Dish, All-Meat Barbeque, 29.00
+
+Comfort Foods, Chicken Sour Soup, 12.00
+Comfort Foods, Chicken Noodle Soup, 12.00
+Comfort Foods, Chicken Arroz Caldo, 11.00
+Comfort Foods, Beef Broth Soup, 13.00
+
+Street Foods, Fish Balls, 15.00
+Street Foods, Squid Balls, 15.00
+Street Foods, Fried Chicken Skin, 17.00
+Street Foods, Cheese Sticks, 12.00
+
+Asian Cuisine, Chicken Curry, 19.00
+Asian Cuisine, Omurice, 18.00
+Asian Cuisine, Pad Thai, 22.00
+Asian Cuisine, Ramen, 20.00
+
+Snacks & Fast Food, Hamburger Deluxe, 19.00
+Snacks & Fast Food, French Fries, 15.00
+Snacks & Fast Food, Onion Rings, 12.00
+Snacks & Fast Food, Crispy Fried Chicken, 16.00
+
+Pastries, Pretzel, 15.00
+Pastries, Sourdough Bread, 12.00
+Pastries, Croissant, 13.00
+Pastries, Cheesy Pastry, 10.00
+
+Desserts, Flan, 13.00
+Desserts, Halo-Halo, 12.00
+Desserts, Ice Cream Sundae, 10.00
+Desserts, Peach Pie, 15.00
+
+Refreshments, Strawberry Milkshake, 12.00
+Refreshments, Mango Juice, 18.00
+Refreshments, Blue Lemonade, 17.00
+Refreshments, Mixed Berries Juice, 14.00
+
+Coffee & Specialty Drinks, Espresso, 12.00
+Coffee & Specialty Drinks, Americano, 10.00
+Coffee & Specialty Drinks, Caramel Latte, 13.00
+Coffee & Specialty Drinks, Iced Matcha Latte, 14.00
+
+Mocktails & Signature Drinks, Iced Meltdown, 11.00
+Mocktails & Signature Drinks, Virgin Mojito, 14.00
+Mocktails & Signature Drinks, Cherry Manhattan, 15.00
+Mocktails & Signature Drinks, Berry Bliss, 17.00

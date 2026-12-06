@@ -12,8 +12,6 @@ namespace OrderingSystem
         private Format.Message message = new Format.Message();
         private Format.System format = new Format.System();
 
-        // Custom ADTs For Managing Menu Items & Orders
-
         // Custom MyList ADT
         private MyList<Menu> menuItems = new MyList<Menu>();
         private MyList<Order> allOrders = new MyList<Order>();
@@ -22,9 +20,10 @@ namespace OrderingSystem
         private MyQueue<Order> regularOrder = new MyQueue<Order>(100);
         private MyPriorityQueue<Order> priorityOrder = new MyPriorityQueue<Order>();
 
-        // Custom MyMap, MyStack, MySet ADT
+        // Custom MyMap, MyStack, and MySet ADTs
         private MyMap<string, Order> orderLookup = new MyMap<string, Order>();
         private MyStack<Order> deletedOrders = new MyStack<Order>();
+        private MySet<string> orderIDs = new MySet<string>();
 
         private int nextOrder = 1;
 
@@ -55,7 +54,8 @@ namespace OrderingSystem
         // Adds a new menu item to the collection and appends it to menu.txt
         public void AddMenuItem(Menu item)
         {
-            menuItems.Add(item); File.AppendAllText("Data/menu.txt", $"{item.Category},{item.Name},{item.Price:F2}{Environment.NewLine}");
+            menuItems.Add(item);
+            File.AppendAllText("Data/menu.txt", $"{item.Category},{item.Name},{item.Price:F2}{Environment.NewLine}");
         }
 
         // Saves the current menu collection by rewriting menu.txt
@@ -65,7 +65,8 @@ namespace OrderingSystem
             {
                 for (int i = 0; i < menuItems.Count; i++)
                 {
-                    Menu item = menuItems.Get(i); writer.WriteLine($"{item.Category},{item.Name},{item.Price:F2}");
+                    Menu item = menuItems.Get(i);
+                    writer.WriteLine($"{item.Category},{item.Name},{item.Price:F2}");
                 }
             }
         }
@@ -73,13 +74,13 @@ namespace OrderingSystem
         // Removes a menu item by index and updates menu.txt
         public void DeleteMenuItem(int index)
         {
-            menuItems.RemoveAt(index); SaveMenu();
+            menuItems.RemoveAt(index);
+            SaveMenu();
         }
 
         // Loads the menu using a text file
         public void LoadMenu()
         {
-            // Clear the existing menu items to prevent duplicates
             menuItems.Clear();
 
             if (!File.Exists("Data/menu.txt"))
@@ -106,7 +107,7 @@ namespace OrderingSystem
                 string category = parts[0].Trim();
                 string food = parts[1].Trim();
 
-                if (!decimal.TryParse(parts[2].Trim(), out decimal price))
+                if (!decimal.TryParse(parts[2].Trim(), out decimal price) || price < 0)
                 {
                     continue;
                 }
@@ -134,13 +135,13 @@ namespace OrderingSystem
 
                 format.Line();
 
-                Console.Write("\n" + "Enter an option: ");
+                Console.Write("\nEnter an option: ");
 
-                // Option validation
                 if (!int.TryParse(Console.ReadLine(), out int option))
                 {
-                    message.DisplayInRed("Invalid option. Please enter a valid number. "); Console.ReadKey();
-                    continue; // Continues the run, rather than exit the system.
+                    message.DisplayInRed("Invalid option. Please enter a valid number. ");
+                    Console.ReadKey();
+                    continue;
                 }
 
                 switch (option)
@@ -159,12 +160,10 @@ namespace OrderingSystem
         // Displays the menu items loaded into the menuItems collection
         public void DisplayMenu()
         {
-            // Console.ForegroundColor helps in changing the text color for readability and design
             Console.WriteLine("\n" + "-------------------- Restaurant Menu --------------------" + "\n");
             Console.WriteLine($"  {"Food Item",-30} {"Price",18}");
 
-            // An array for food categories
-            string[] categories = { "Main Dish", "Comfort Foods", "Street Foods", "Asian Cuisine", "Snacks & Fast Food", "Pastries", "Desserts", "Refreshments", "Coffee & Specialty Drinks", "Mocktails & Signature Drinks" };
+            string[] categories = {"Main Dish", "Comfort Foods", "Street Foods", "Asian Cuisine", "Snacks & Fast Food", "Pastries", "Desserts", "Refreshments", "Coffee & Specialty Drinks", "Mocktails & Signature Drinks"};
 
             foreach (string category in categories)
             {
@@ -196,19 +195,26 @@ namespace OrderingSystem
 
             if (menuItems.Count == 0)
             {
-                Console.WriteLine("No menu items available."); Console.ReadKey(); return;
+                Console.WriteLine("No menu items available.");
+                Console.ReadKey();
+                return;
             }
 
+            // Generates an ID that is not already in the active order set
             string orderID = $"ORDER{nextOrder:D5}";
+
+            while (orderIDs.Contains(orderID))
+            {
+                nextOrder++;
+                orderID = $"ORDER{nextOrder:D5}";
+            }
 
             format.Line(); format.Title("Create Order"); format.Line();
             Console.Write("\n");
 
-            // Step 1: Ask for Customer Information. The Name, Priority Status, and Order Type
             format.SubTitle("Customer Information");
             Console.WriteLine("\n");
 
-            // Customer Name
             Console.Write("Customer Name: ");
             string customerName = Console.ReadLine() ?? "";
 
@@ -223,7 +229,6 @@ namespace OrderingSystem
 
             while (true)
             {
-                // Priority Order
                 Console.Write("Is this a Priority Order? (Y/N): ");
                 string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
@@ -232,13 +237,13 @@ namespace OrderingSystem
                     isPriority = true;
                     break;
                 }
-
+                
                 else if (answer == "N")
                 {
                     isPriority = false;
                     break;
                 }
-
+                
                 else
                 {
                     message.DisplayInRed("Invalid input. Please enter Y or N.");
@@ -249,42 +254,39 @@ namespace OrderingSystem
 
             while (true)
             {
-                // Order Type
-                Console.WriteLine("\n" + "Order Type:");
+                Console.WriteLine("\nOrder Type:");
                 Console.WriteLine("\n" + $"  {"[ 1 ] Dine In",-20} {"[ 2 ] Takeout",-10}");
-                Console.Write("\n" + "Choose a Type: ");
+                Console.Write("\nChoose a Type: ");
 
                 string choice = Console.ReadLine() ?? "";
 
                 if (choice == "1")
                 {
-                    orderType = "Dine In"; break;
+                    orderType = "Dine In";
+                    break;
                 }
-
+                
                 else if (choice == "2")
                 {
-                    orderType = "Takeout"; break;
+                    orderType = "Takeout";
+                    break;
                 }
-
+                
                 else
                 {
                     message.DisplayInRed("Invalid choice.");
                 }
             }
 
-            // Creates a new Order Object from the data collected from the Customer Info
             Order order = new Order(orderID, customerName, isPriority, nextOrder, orderType);
 
             bool addingItems = true;
 
-            // Calls and outputs the Display Menu Method
             Console.WriteLine(); format.SubTitle("Order Information"); Console.WriteLine();
             DisplayMenu();
 
-            // Step 2: The Ordering Process
             while (addingItems)
             {
-                // Food
                 Console.Write("\nEnter Food To Order: ");
                 string foodName = Console.ReadLine() ?? "";
 
@@ -294,23 +296,24 @@ namespace OrderingSystem
                 {
                     Menu item = menuItems.Get(i);
 
-                    // StringComparison.OrdinalIgnoreCase's function is to compare the input and item name, and ignores it whether its in uppercase or lowercase
                     if (item.Name.Equals(foodName, StringComparison.OrdinalIgnoreCase))
                     {
-                        selectedItem = item; break;
+                        selectedItem = item;
+                        break;
                     }
                 }
 
                 if (selectedItem == null)
                 {
-                    message.DisplayInRed("Food item not found."); Console.ReadKey(); continue;
+                    message.DisplayInRed("Food item not found.");
+                    Console.ReadKey();
+                    continue;
                 }
 
                 int quantity;
 
                 while (true)
                 {
-                    // Item quantity
                     Console.Write("Enter Quantity: ");
 
                     if (int.TryParse(Console.ReadLine(), out quantity) && quantity > 0)
@@ -327,23 +330,21 @@ namespace OrderingSystem
                 Console.WriteLine("\n" + $"{selectedItem.Name}, with a quantity of {quantity}, added successfully!");
                 Console.ResetColor();
 
-                // Step 3: The Loop
                 while (true)
                 {
-                    // Asks for additional food order, if one is not enough. this continues until the user inputs N
-                    Console.Write("\n" + "Do you wanna add another item? (Y/N): ");
-                    string answer = Console.ReadLine()?.Trim().ToUpper() ?? ""; // .ToUpper() means, regardless of whichever case you put. It reads it as an uppercase letter.
+                    Console.Write("\nDo you wanna add another item? (Y/N): ");
+                    string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
                     if (answer == "Y")
                     {
-                        addingItems = true; break;
+                        addingItems = true;
+                        break;
                     }
-
                     else if (answer == "N")
                     {
-                        addingItems = false; break;
+                        addingItems = false;
+                        break;
                     }
-
                     else
                     {
                         message.DisplayInRed("Invalid input. Enter Y or N.");
@@ -353,19 +354,22 @@ namespace OrderingSystem
 
             if (order.Items.Count == 0)
             {
-                message.DisplayInRed("Order cancelled. No items were added."); Console.ReadKey(); return;
+                message.DisplayInRed("Order cancelled. No items were added.");
+                Console.ReadKey();
+                return;
             }
 
-            // Stores the order in a single list, regardless of Priority
+            // Stores the order ID in MySet
+            orderIDs.Add(order.ID.Trim().ToUpper());
+
+            // Stores the order in the main list
             allOrders.Add(order);
 
-            // Stores the order in a MyMap for easy lookup
-            orderLookup.Add(order.ID, order);
+            // Stores the order in MyMap for easy lookup
+            orderLookup.Add(order.ID.Trim().ToUpper(), order);
 
-            // Updates the queues
             RebuildOrderQueues();
 
-            // Saves the order permanently
             SaveOrders();
             nextOrder++;
 
@@ -375,21 +379,22 @@ namespace OrderingSystem
             format.SubTitle("Order Receipt");
             Console.WriteLine("\n");
 
-            DisplayOrder(order); // Displays the order receipt
+            DisplayOrder(order);
 
             Console.WriteLine("\nOrders saved at: " + Path.GetFullPath("orders.txt"));
             Console.ReadKey();
         }
-
         // The Order Receipt
         public void DisplayOrder(Order order)
         {
             format.Line(); format.Title("Order Receipt"); format.Line();
             Console.WriteLine();
+
             Console.WriteLine($"  {"Order ID",-20}{':',-5}{order.ID,-10}");
             Console.WriteLine($"  {"Customer Name",-20}{':',-5}{order.CustomerName,-10}");
             Console.WriteLine($"  {"Priority",-20}{':',-5}{(order.IsPriority ? "Yes" : "No"),-10}");
             Console.WriteLine($"  {"Order Type",-20}{':',-5}{order.OrderType,-10}");
+
             Console.WriteLine();
 
             Console.ForegroundColor = ConsoleColor.DarkGray;
@@ -403,11 +408,13 @@ namespace OrderingSystem
             Console.ResetColor();
 
             Console.WriteLine();
+
             for (int i = 0; i < order.Items.Count; i++)
             {
                 OrderItem item = order.Items.Get(i);
                 Console.WriteLine($"  {item.Item.Name,-25} {item.Quantity,-9} {item.SubTotal,-11:C}");
             }
+
             Console.WriteLine();
 
             Console.ForegroundColor = ConsoleColor.DarkGray;
@@ -418,10 +425,14 @@ namespace OrderingSystem
             Console.ForegroundColor = ConsoleColor.DarkGreen;
             Console.WriteLine($" {order.Total,-6:C}" + "\n");
             Console.ResetColor();
+
             format.Line();
+
             Console.WriteLine("\n" + $"{' ',-7} THANK YOU FOR ORDERING! HAVE A NICE DAY! {' ',10}" + "\n");
+
             format.Line();
-            Console.Write("\n" + "Press any key to return: ");
+
+            Console.Write("\nPress any key to return: ");
             Console.ReadKey();
         }
 
@@ -429,23 +440,15 @@ namespace OrderingSystem
         public void EditOrder()
         {
             Console.Clear();
-
             format.Line(); format.Title("Edit Order"); format.Line();
-
-            // Order ID found on Receipt after Ordering
-            Console.Write("\n" + "Enter Order ID: ");
+            Console.Write("\nEnter Order ID: ");
             string id = Console.ReadLine()?.Trim() ?? "";
 
             Order? order = FindOrder(id);
 
-            if (orderLookup.ContainsKey(id))
-            {
-                order = orderLookup.Get(id);
-            }
-
             if (order == null)
             {
-                Console.WriteLine("\n" + "Order not found.");
+                Console.WriteLine("\nOrder not found.");
                 Console.ReadKey();
                 return;
             }
@@ -464,13 +467,13 @@ namespace OrderingSystem
                 Console.WriteLine($"  {"Order Type",-20}{':',-5}{order.OrderType,-10}");
                 Console.WriteLine($"  {"Total",-20}{';',-5}{order.Total,-10:C}" + "\n");
 
-                Console.WriteLine("EDIT OPTIONS:" + "\n");
+                Console.WriteLine("EDIT OPTIONS:\n");
                 Console.WriteLine($"{"  1. Edit Customer Name",-30} {"5. Edit Order Type",-20}");
                 Console.WriteLine($"{"  2. Replace Food Item",-30} {"6. View Full Receipt",-20}");
                 Console.WriteLine($"{"  3. Edit Quantity",-30} {"7. Return",-20}");
                 Console.WriteLine($"{"  4. Edit Priority",-30}");
 
-                Console.Write("\n" + "Choose an option: ");
+                Console.Write("\nChoose an option: ");
                 string choice = Console.ReadLine() ?? "";
 
                 switch (choice)
@@ -482,7 +485,7 @@ namespace OrderingSystem
                     case "5": EditOrderType(order); break;
                     case "6": DisplayOrder(order); break;
                     case "7": editing = false; break;
-                    default: Console.WriteLine("\n" + "Invalid choice."); Console.ReadKey(); break;
+                    default: Console.WriteLine("\nInvalid choice."); Console.ReadKey(); break;
                 }
 
                 if (choice == "1" || choice == "2" || choice == "3" || choice == "4" || choice == "5")
@@ -491,17 +494,17 @@ namespace OrderingSystem
                     SaveOrders();
                 }
 
-                Console.Write("\n");
+                Console.WriteLine();
             }
         }
 
-        // Case 1: Edit a customers' name
+        // Case 1: Edit a customer's name
         private void EditCustomerName(Order order)
         {
             Console.WriteLine("\n");
             format.SubTitle("Edit a Customer Name");
 
-            Console.Write("\n" + "Enter the new customer name: ");
+            Console.Write("\nEnter the new customer name: ");
             string name = Console.ReadLine() ?? "";
 
             while (string.IsNullOrWhiteSpace(name))
@@ -529,12 +532,11 @@ namespace OrderingSystem
                 Console.WriteLine($"  {i + 1}. {item.Item.Name,-20}  {'x',-5}{item.Quantity,-5} {'-',-5}{item.SubTotal:C,-5}");
             }
 
-            // 1: Select what to replace
-            Console.Write("\n" + "Select item number to replace: ");
+            Console.Write("\nSelect item number to replace: ");
 
             if (!int.TryParse(Console.ReadLine(), out int itemIndex) || itemIndex < 1 || itemIndex > order.Items.Count)
             {
-                message.DisplayInRed("\n" + "Invalid item selection.");
+                message.DisplayInRed("\nInvalid item selection.");
                 Console.ReadKey();
                 return;
             }
@@ -542,7 +544,6 @@ namespace OrderingSystem
             Console.Clear();
             DisplayMenu();
 
-            // 2. Replacement for the food name
             Console.Write("\nEnter replacement food name: ");
             string foodName = Console.ReadLine() ?? "";
 
@@ -569,16 +570,14 @@ namespace OrderingSystem
             OrderItem oldItem = order.Items.Get(itemIndex - 1);
             int quantity = oldItem.Quantity;
 
-            // Remove the previous item
             order.Items.RemoveAt(itemIndex - 1);
-            // Add the replacement
             order.AddItem(selectedMenu, quantity);
 
             message.DisplayInGreen("\n" + $"Item replaced with {selectedMenu.Name} successfully!");
             Console.ReadKey();
         }
 
-        // Case 3: Edits how many quantity of the order you want
+        // Case 3: Edit the quantity of an order item
         private void EditOrderQuantity(Order order)
         {
             Console.Clear();
@@ -591,11 +590,13 @@ namespace OrderingSystem
                 Console.WriteLine($"{i + 1}. {item.Item.Name} x{item.Quantity}");
             }
 
-            Console.Write("\n" + "Select item number: ");
+            Console.Write("\nSelect item number: ");
 
-            if (!int.TryParse(Console.ReadLine(), out int itemIndex) || itemIndex < 1 || itemIndex > order.Items.Count)
+            if (!int.TryParse(Console.ReadLine(), out int itemIndex) ||
+                itemIndex < 1 ||
+                itemIndex > order.Items.Count)
             {
-                Console.WriteLine("\n" + "Invalid item selection.");
+                Console.WriteLine("\nInvalid item selection.");
                 Console.ReadKey();
                 return;
             }
@@ -616,34 +617,30 @@ namespace OrderingSystem
             }
 
             selectedItem.Quantity = newQuantity;
-
-            Console.WriteLine("\n" + "Quantity updated successfully!");
-
+            Console.WriteLine("\nQuantity updated successfully!");
             Console.ReadKey();
         }
 
-        // Case 4: Edits the Priority status of your order
+        // Case 4: Edit the priority status of an order
         private void EditOrderPriority(Order order)
         {
             Console.WriteLine("\n" + $"{"Current Priority",-20}{':',-5}{(order.IsPriority ? "Yes" : "No"),-10}");
 
             while (true)
             {
-                Console.Write("\n" + "Change priority? (Y/N): ");
+                Console.Write("\nChange priority? (Y/N): ");
                 string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
                 if (answer == "Y")
                 {
                     order.IsPriority = !order.IsPriority;
-
                     message.DisplayInGreen("\n" + $"Priority is changed to {(order.IsPriority ? "Yes" : "No")}.");
                     Console.ReadKey();
                     return;
                 }
-
                 else if (answer == "N")
                 {
-                    message.DisplayInRed("\n" + "Priority remains the same.");
+                    message.DisplayInRed("\nPriority remains the same.");
                     Console.ReadKey();
                     return;
                 }
@@ -652,16 +649,16 @@ namespace OrderingSystem
             }
         }
 
-        // Case 5: Edits the Order Type, whether Dine In or Takeout
+        // Case 5: Edit the order type, whether Dine In or Takeout
         private void EditOrderType(Order order)
         {
-            Console.WriteLine("\n" + "Current Order Type: " + order.OrderType);
+            Console.WriteLine("\nCurrent Order Type: " + order.OrderType);
 
             while (true)
             {
                 Console.WriteLine($"\n  {"[ 1 ] Dine In",-20} {"[ 2 ] Takeout",-10}");
 
-                Console.Write("\n" + "Choose a new order type: ");
+                Console.Write("\nChoose a new order type: ");
                 string choice = Console.ReadLine() ?? "";
 
                 if (choice == "1")
@@ -669,7 +666,6 @@ namespace OrderingSystem
                     order.OrderType = "Dine In";
                     break;
                 }
-
                 else if (choice == "2")
                 {
                     order.OrderType = "Takeout";
@@ -679,23 +675,25 @@ namespace OrderingSystem
                 message.DisplayInRed("Invalid choice.");
             }
 
-            message.DisplayInGreen("\n" + "Order type updated successfully!");
+            message.DisplayInGreen("\nOrder type updated successfully!");
             Console.ReadKey();
         }
 
+        // Delete an Order
         public void DeleteOrder()
         {
             Console.Clear();
+
             format.Line(); format.Title("Delete Order"); format.Line();
 
-            Console.Write("\n" + "Enter Order ID to Delete: ");
-            string id = Console.ReadLine() ?? "";
+            Console.Write("\nEnter Order ID to Delete: ");
+            string id = Console.ReadLine()?.Trim() ?? "";
 
             Order? selectedOrder = FindOrder(id);
 
             if (selectedOrder == null)
             {
-                message.DisplayInRed("\n" + "Order not found!");
+                message.DisplayInRed("\nOrder not found!");
                 Console.ReadKey();
                 return;
             }
@@ -713,14 +711,14 @@ namespace OrderingSystem
 
             if (orderIndex == -1)
             {
-                message.DisplayInRed("\n" + "Order not found!");
+                message.DisplayInRed("\nOrder not found!");
                 Console.ReadKey();
                 return;
             }
 
             DisplayOrder(selectedOrder);
 
-            format.SubTitle("\n" + "Confirm Deletion" + "\n");
+            format.SubTitle("\nConfirm Deletion\n");
 
             Console.WriteLine($"  {"Order ID",-20}{':',-5}{selectedOrder.ID,-10}");
             Console.WriteLine($"  {"Customer",-20}{':',-5}{selectedOrder.CustomerName,-10}");
@@ -728,14 +726,16 @@ namespace OrderingSystem
 
             while (true)
             {
-                Console.Write("\n" + "Are you sure you want to delete this order? (Y/N): ");
+                Console.Write("\nAre you sure you want to delete this order? (Y/N): ");
                 string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
                 if (answer == "Y")
                 {
                     deletedOrders.Push(selectedOrder);
+
                     allOrders.RemoveAt(orderIndex);
-                    orderLookup.Remove(selectedOrder.ID);
+                    orderLookup.Remove(selectedOrder.ID.Trim().ToUpper());
+                    orderIDs.Remove(selectedOrder.ID.Trim().ToUpper());
 
                     RebuildOrderQueues();
                     SaveOrders();
@@ -744,10 +744,9 @@ namespace OrderingSystem
                     Console.ReadKey();
                     return;
                 }
-
                 else if (answer == "N")
                 {
-                    message.DisplayInRed("\n" + "Deletion cancelled!");
+                    message.DisplayInRed("\nDeletion cancelled!");
                     Console.ReadKey();
                     return;
                 }
@@ -755,12 +754,13 @@ namespace OrderingSystem
                 message.DisplayInRed("Invalid input! Enter Y or N.");
             }
         }
-
+        
+        // Finds an order using its ID
         public Order? FindOrder(string id)
         {
             id = id.Trim().ToUpper();
 
-            if (orderLookup.ContainsKey(id))
+            if (orderIDs.Contains(id) && orderLookup.ContainsKey(id))
             {
                 return orderLookup.Get(id);
             }
@@ -768,11 +768,12 @@ namespace OrderingSystem
             return null;
         }
 
+        // Rebuilds the regular and priority queues
         private void RebuildOrderQueues()
         {
             int regularCount = 0;
 
-            // Counts all regular orders.
+            // Counts all regular orders
             for (int i = 0; i < allOrders.Count; i++)
             {
                 if (!allOrders.Get(i).IsPriority)
@@ -781,13 +782,13 @@ namespace OrderingSystem
                 }
             }
 
-            // Recreates both queues.
+            // Recreates both queues
             int capacity = regularCount > 100 ? regularCount : 100;
 
             regularOrder = new MyQueue<Order>(capacity);
             priorityOrder = new MyPriorityQueue<Order>();
 
-            // Places orders into their respective queues.
+            // Places orders into their respective queues
             for (int i = 0; i < allOrders.Count; i++)
             {
                 Order order = allOrders.Get(i);
@@ -796,6 +797,7 @@ namespace OrderingSystem
                 {
                     priorityOrder.Enqueue(order);
                 }
+                
                 else
                 {
                     regularOrder.Enqueue(order);
@@ -803,6 +805,7 @@ namespace OrderingSystem
             }
         }
 
+        // Saves all active orders to orders.txt
         public void SaveOrders()
         {
             using (StreamWriter writer = new StreamWriter("orders.txt"))
@@ -810,13 +813,11 @@ namespace OrderingSystem
                 for (int i = 0; i < allOrders.Count; i++)
                 {
                     Order order = allOrders.Get(i);
-
                     writer.Write(order.ID + "," + order.CustomerName + "," + order.IsPriority + "," + order.Number + "," + order.OrderType + "," + order.AmountPaid + ",");
 
                     for (int j = 0; j < order.Items.Count; j++)
                     {
                         OrderItem item = order.Items.Get(j);
-
                         writer.Write(item.Item.Category + "~" + item.Item.Name + "~" + item.Item.Price + "~" + item.Quantity);
 
                         if (j < order.Items.Count - 1)
@@ -830,11 +831,14 @@ namespace OrderingSystem
             }
         }
 
+        // Loads saved orders from orders.txt
         public void LoadOrders()
         {
             allOrders.Clear();
 
             orderLookup = new MyMap<string, Order>();
+            orderIDs = new MySet<string>();
+
             regularOrder = new MyQueue<Order>(100);
             priorityOrder = new MyPriorityQueue<Order>();
 
@@ -861,22 +865,34 @@ namespace OrderingSystem
                     continue;
                 }
 
-                string id = parts[0];
-                string customerName = parts[1];
-                bool isPriority = parts[2] == "True";
-                string orderType = parts[4];
+                // Normalize IDs to prevent differently cased duplicates
+                string id = parts[0].Trim().ToUpper();
+                string customerName = parts[1].Trim();
 
-                if (!int.TryParse(parts[3], out int number))
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(customerName))
                 {
                     continue;
                 }
 
-                if (!decimal.TryParse(parts[5], out decimal amountPaid))
+                if (!bool.TryParse(parts[2], out bool isPriority))
                 {
                     continue;
                 }
 
-                if (orderLookup.ContainsKey(id))
+                string orderType = parts[4].Trim();
+
+                if (!int.TryParse(parts[3], out int number) || number <= 0)
+                {
+                    continue;
+                }
+
+                if (!decimal.TryParse(parts[5], out decimal amountPaid) || amountPaid < 0)
+                {
+                    continue;
+                }
+
+                // Skip IDs already loaded into MySet
+                if (orderIDs.Contains(id))
                 {
                     continue;
                 }
@@ -893,8 +909,8 @@ namespace OrderingSystem
                         continue;
                     }
 
-                    string category = itemParts[0];
-                    string name = itemParts[1];
+                    string category = itemParts[0].Trim();
+                    string name = itemParts[1].Trim();
 
                     if (!decimal.TryParse(itemParts[2], out decimal price))
                     {
@@ -906,13 +922,12 @@ namespace OrderingSystem
                         continue;
                     }
 
-                    if (price < 0 || quantity <= 0)
+                    if (string.IsNullOrWhiteSpace(name) || price < 0 || quantity <= 0)
                     {
                         continue;
                     }
 
                     Menu menu = new Menu(category, name, price);
-
                     order.AddItem(menu, quantity);
                 }
 
@@ -921,8 +936,11 @@ namespace OrderingSystem
                     continue;
                 }
 
+                // Register the ID only after validating the order
+                orderIDs.Add(order.ID.Trim().ToUpper());
+
                 allOrders.Add(order);
-                orderLookup.Add(order.ID, order);
+                orderLookup.Add(order.ID.Trim().ToUpper(), order);
 
                 order.AmountPaid = amountPaid;
 
@@ -932,15 +950,18 @@ namespace OrderingSystem
                 }
             }
 
-            // Restores both queues after loading all orders.
+            // Restores both queues after loading all orders
             RebuildOrderQueues();
         }
 
+        // Clears all active orders
         public void ResetOrders()
         {
             allOrders.Clear();
 
             orderLookup = new MyMap<string, Order>();
+            orderIDs = new MySet<string>();
+
             regularOrder = new MyQueue<Order>(100);
             priorityOrder = new MyPriorityQueue<Order>();
             deletedOrders = new MyStack<Order>();
@@ -965,6 +986,15 @@ namespace OrderingSystem
             }
 
             Order order = deletedOrders.Peek();
+            string orderID = order.ID.Trim().ToUpper();
+
+            // Prevent restoring an ID that is already active
+            if (orderIDs.Contains(orderID))
+            {
+                message.DisplayInRed("\nThis order ID already exists in active records.");
+                Console.ReadKey();
+                return;
+            }
 
             Console.WriteLine($"\n{"Order ID",-20}{':',-5}{order.ID,-10}");
             Console.WriteLine($"{"Customer Name",-20}{':',-5}{order.CustomerName,-10}");
@@ -977,20 +1007,23 @@ namespace OrderingSystem
 
                 if (answer == "Y")
                 {
-                    // Retrieve the deleted order.
+                    // Retrieve the deleted order
                     Order restoredOrder = deletedOrders.Pop();
 
-                    // Restore the order to the main collection.
-                    allOrders.Add(restoredOrder);
-                    orderLookup.Add(restoredOrder.ID, restoredOrder);
+                    // Restore its ID to MySet
+                    orderIDs.Add(restoredOrder.ID.Trim().ToUpper());
 
-                    // Update the next order counter if necessary.
+                    // Restore the order to the main collection
+                    allOrders.Add(restoredOrder);
+                    orderLookup.Add(restoredOrder.ID.Trim().ToUpper(), restoredOrder);
+
+                    // Update the next order counter if necessary
                     if (restoredOrder.Number >= nextOrder)
                     {
                         nextOrder = restoredOrder.Number + 1;
                     }
 
-                    // Rebuild queues and save the restored order.
+                    // Rebuild queues and save the restored order
                     RebuildOrderQueues();
                     SaveOrders();
 

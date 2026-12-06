@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Libraries;
 using Format;
 using Objects;
@@ -9,14 +10,19 @@ namespace ReserveSystem
     {
         private Format.Message message = new Format.Message();
         private Format.System format = new Format.System();
+
         private MyList<TableReserve> tables = new MyList<TableReserve>();
         private MyList<Reservation> reservations = new MyList<Reservation>();
 
         private int nextReservation = 1;
 
+        private const string TableFile = "Data/tables.txt";
+        private const string ReservationFile = "Data/reservations.txt";
+
         public ReservationManagement()
         {
             LoadTables();
+            LoadReservations();
         }
 
         public int ReservationCount
@@ -54,30 +60,45 @@ namespace ReserveSystem
 
                 switch (option)
                 {
-                    case 1: CreateReserve(); break;
-                    case 2: EditReserve(); break;
-                    case 3: DeleteReserve(); break;
-                    case 4: DisplayReservations(); break;
-                    case 5: run = false; break;
-                    default: break;
+                    case 1:
+                        CreateReserve();
+                        break;
+
+                    case 2:
+                        EditReserve();
+                        break;
+
+                    case 3:
+                        DeleteReserve();
+                        break;
+
+                    case 4:
+                        DisplayReservations();
+                        break;
+
+                    case 5:
+                        run = false;
+                        break;
+
+                    default:
+                        message.DisplayInRed("Invalid option.");
+                        Console.ReadKey();
+                        break;
                 }
 
             } while (run);
         }
-        
-        // Load table menu from tables text flie
+
         public void LoadTables()
         {
-            Console.Clear();
-            string filePath = "tables.txt";
+            tables.Clear();
 
-            if (!File.Exists(filePath))
+            if (!File.Exists(TableFile))
             {
-                Console.WriteLine("Table file not found.");
                 return;
             }
 
-            string[] lines = File.ReadAllLines(filePath);
+            string[] lines = File.ReadAllLines(TableFile);
 
             for (int i = 0; i < lines.Length; i++)
             {
@@ -105,18 +126,166 @@ namespace ReserveSystem
                     continue;
                 }
 
+                if (FindTable(tableID) != null)
+                {
+                    continue;
+                }
+
                 tables.Add(new TableReserve(tableID, capacity));
             }
+
+            for (int i = 0; i < reservations.Count; i++)
+            {
+                Reservation reservation = reservations.Get(i);
+                TableReserve? table = FindTable(reservation.TableID);
+
+                if (table != null && !table.IsReserved)
+                {
+                    table.Reservation = reservation;
+                }
+            }
         }
-        
-        // Table layout. Like Restaurant Menu, but instead its tables
+
+        public void LoadReservations()
+        {
+            reservations.Clear();
+
+            for (int i = 0; i < tables.Count; i++)
+            {
+                tables.Get(i).Reservation = null;
+            }
+
+            nextReservation = 1;
+
+            if (!File.Exists(ReservationFile))
+            {
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(ReservationFile);
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(lines[i]))
+                {
+                    continue;
+                }
+
+                string[] data = lines[i].Split('|');
+
+                if (data.Length != 7)
+                {
+                    continue;
+                }
+
+                string id = data[0].Trim();
+                string tableID = data[1].Trim();
+                string customerName = data[2];
+
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(tableID) || string.IsNullOrWhiteSpace(customerName))
+                {
+                    continue;
+                }
+
+                if (!DateTime.TryParse(data[3], out DateTime reservationDate))
+                {
+                    continue;
+                }
+
+                if (!int.TryParse(data[4], out int guests) || guests <= 0)
+                {
+                    continue;
+                }
+
+                if (!decimal.TryParse(data[5], out decimal totalAmount) || totalAmount < 0)
+                {
+                    continue;
+                }
+
+                if (!decimal.TryParse(data[6], out decimal amountPaid) || amountPaid < 0)
+                {
+                    continue;
+                }
+
+                Reservation reservation = new Reservation(id, customerName, reservationDate, guests, tableID);
+
+                reservation.TotalAmount = totalAmount;
+                reservation.AmountPaid = amountPaid;
+                reservations.Add(reservation);
+                TableReserve? table = FindTable(tableID);
+
+                if (table != null && !table.IsReserved && guests <= table.Capacity)
+                {
+                    table.Reservation = reservation;
+                }
+
+                if (id.StartsWith("RES", StringComparison.OrdinalIgnoreCase))
+                {
+                    string numberPart = id.Substring(3);
+
+                    if (int.TryParse(numberPart, out int number) && number >= nextReservation)
+                    {
+                        nextReservation = number + 1;
+                    }
+                }
+            }
+        }
+
+        public void SaveReservations()
+        {
+            string? directory = Path.GetDirectoryName(ReservationFile);
+
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            using (StreamWriter writer = new StreamWriter(ReservationFile, false))
+            {
+                for (int i = 0; i < reservations.Count; i++)
+                {
+                    Reservation reservation = reservations.Get(i);
+                    writer.WriteLine($"{reservation.ID}|" + $"{reservation.TableID}|" + $"{reservation.CustomerName}|" + $"{reservation.ReservationDate}|" + $"{reservation.Guests}|" + $"{reservation.TotalAmount}|" + $"{reservation.AmountPaid}");
+                }
+            }
+        }
+
+        private TableReserve? FindTable(string tableID)
+        {
+            for (int i = 0; i < tables.Count; i++)
+            {
+                TableReserve table = tables.Get(i);
+
+                if (table.ID.Equals(tableID, StringComparison.OrdinalIgnoreCase))
+                {
+                    return table;
+                }
+            }
+
+            return null;
+        }
+
+        private Reservation? FindReservation(string reservationID)
+        {
+            for (int i = 0; i < reservations.Count; i++)
+            {
+                Reservation reservation = reservations.Get(i);
+
+                if (reservation.ID.Equals(reservationID, StringComparison.OrdinalIgnoreCase))
+                {
+                    return reservation;
+                }
+            }
+
+            return null;
+        }
+
         public void DisplayTableLayout()
         {
             Console.WriteLine("\n");
+
             format.Line(); format.Title("TABLE LAYOUT"); format.Line();
-
-            Console.WriteLine($"{"Table ID",-10}{"Name",-12}{"Capacity",-10}{"Guests",-8}{"Fee",-10}{"Status",-8}" );
-
+            Console.WriteLine($"{"Table ID",-10}{"Name",-12}{"Capacity",-10}{"Guests",-8}{"Fee",-10}{"Status",-8}");
             format.Line();
 
             for (int i = 0; i < tables.Count; i++)
@@ -128,7 +297,7 @@ namespace ReserveSystem
                     Reservation reserve = table.Reservation!;
                     Console.WriteLine($"{table.ID,-10} {reserve.CustomerName,-12} {table.Capacity,-10} {reserve.Guests,-8} $ {table.ReservationFee,-10:F2} {"Reserved",-8}");
                 }
-
+                
                 else
                 {
                     Console.WriteLine($"{table.ID,-10} {"NA",-12} {table.Capacity,-10} {"NA",-8} $ {table.ReservationFee,-10:F2} {"Empty",-8}");
@@ -140,47 +309,52 @@ namespace ReserveSystem
 
         public void CreateReserve()
         {
+            if (tables.Count == 0)
+            {
+                message.DisplayInRed("\n" + "No tables are available.");
+                Console.ReadKey();
+                return;
+            }
+
             bool creating = true;
 
             while (creating)
             {
                 Console.Clear();
-
                 format.Line(); format.Title("Customer Information"); format.Line();
-                
-                // Fpr customers' name
                 string customerName;
-                
+
                 do
                 {
                     Console.Write("\n" + "Customer Name: ");
-                    customerName = Console.ReadLine() ?? "";
+                    customerName = Console.ReadLine()?.Trim() ?? "";
 
                     if (string.IsNullOrWhiteSpace(customerName))
                     {
                         message.DisplayInRed("Name cannot be empty.");
                     }
+                    
+                    else if (customerName.Contains('|'))
+                    {
+                        message.DisplayInRed("Name cannot contain the | character.");
+                        customerName = "";
+                    }
 
                 } while (string.IsNullOrWhiteSpace(customerName));
-                
-                // Stored and declared separately
+
                 DateTime reservationDate;
-                DateTime reservationTime;
 
                 while (true)
                 {
-                    // Date to Reserve
                     Console.Write("Date of Reservation [MM/dd/yyyy]: ");
                     string dateInput = Console.ReadLine() ?? "";
-                    
-                    // Time to Reserve
+
                     Console.Write("Time of Reservation [h:mm tt]: ");
                     string timeInput = Console.ReadLine() ?? "";
-                    
-                    // Combines the Date and Time to store as a single Date & Time rather than separately
-                    if (DateTime.TryParse(dateInput, out reservationDate) && DateTime.TryParse(timeInput, out reservationTime))
+
+                    if (DateTime.TryParse(dateInput, out DateTime date) && DateTime.TryParse(timeInput, out DateTime time))
                     {
-                        DateTime combinedDateTime = reservationDate.Date.Add(reservationTime.TimeOfDay);
+                        DateTime combinedDateTime = date.Date.Add(time.TimeOfDay);
 
                         if (combinedDateTime > DateTime.Now)
                         {
@@ -188,12 +362,12 @@ namespace ReserveSystem
                             break;
                         }
 
-                        Console.WriteLine("Reservation must be in the future.");
+                        message.DisplayInRed("Reservation must be in the future.");
                     }
                     
                     else
                     {
-                        Console.WriteLine("Invalid date or time.");
+                        message.DisplayInRed("Invalid date or time.");
                     }
                 }
 
@@ -203,98 +377,72 @@ namespace ReserveSystem
                 {
                     Console.Write("Number of Party/Guests: ");
 
-                    if (int.TryParse(Console.ReadLine(), out guests)
-                        && guests > 0)
+                    if (int.TryParse(Console.ReadLine(), out guests) && guests > 0)
                     {
                         break;
                     }
 
-                    Console.WriteLine("Invalid number of guests.");
+                    message.DisplayInRed("Invalid number of guests.");
                 }
 
-                // Display available tables.
                 DisplayTableLayout();
-
-                // Select a table.
                 TableReserve? selectedTable = null;
 
                 while (selectedTable == null)
                 {
                     Console.Write("\nEnter Table ID: ");
+                    string tableID = Console.ReadLine()?.Trim() ?? "";
 
-                    string tableID = Console.ReadLine() ?? "";
+                    selectedTable = FindTable(tableID);
 
-                    for (int i = 0; i < tables.Count; i++)
-                    {
-                        TableReserve table = tables.Get(i);
-
-                        if (table.ID.Equals(
-                            tableID,
-                            StringComparison.OrdinalIgnoreCase))
-                        {
-                            selectedTable = table;
-                            break;
-                        }
-                    }
-                    
-                    // Checks whether Table exists or nah
                     if (selectedTable == null)
                     {
                         message.DisplayInRed("Table not found.");
                         continue;
                     }
-                    
-                    // Checks if Table is reserved or nah
+
                     if (selectedTable.IsReserved)
                     {
                         message.DisplayInRed("Table is already reserved.");
                         selectedTable = null;
                         continue;
                     }
-                    
-                    // Checks if Guests matches the Tables' capacity
+
                     if (guests > selectedTable.Capacity)
                     {
-                        Console.WriteLine($"Table capacity is only {selectedTable.Capacity}.");
+                        message.DisplayInRed($"Table capacity is only {selectedTable.Capacity}.");
+
                         selectedTable = null;
                         continue;
                     }
                 }
 
-                // Create reservation.
                 string reservationID = $"RES{nextReservation:D5}";
-                Reservation reservation = new Reservation(reservationID, customerName, reservationDate, guests);
 
-                // Reservation pricing
+                Reservation reservation = new Reservation(reservationID, customerName, reservationDate, guests, selectedTable.ID);
                 reservation.TotalAmount = selectedTable.ReservationFee;
-
-                // Assign reservation to table.
                 selectedTable.Reservation = reservation;
-
-                // Store reservation.
                 reservations.Add(reservation);
+                
                 nextReservation++;
-
-                // Display updated layout.
+                
+                SaveReservations();
+                
                 Console.Clear();
-
+                
                 DisplayTableLayout();
 
                 Console.WriteLine("\n" + "Reservation made! Layout Updated." + "\n");
-
                 Console.WriteLine($"  Reservation ID: {reservation.ID}" + "\n");
-                
-                Console.WriteLine($"  ( {selectedTable.ID} ):");
-                Console.WriteLine($"  Reserved by: {reservation.CustomerName}");
-                Console.WriteLine($"  Number of Party/Guests: {reservation.Guests}");
-                Console.WriteLine($"  Reserved on: {reservation.ReservationDate.ToString("MMMM dd, yyyy, h:mm tt")}");
-                Console.WriteLine($"  Reservation Fee: ${reservation.TotalAmount:F2}");
+                Console.WriteLine($"  ( {selectedTable.ID} )");
+                Console.WriteLine($"  Reserved by                  : {reservation.CustomerName}");
+                Console.WriteLine($"  Number of Party/Guests       : {reservation.Guests}");
+                Console.WriteLine($"  Reserved on                  : {reservation.ReservationDate.ToString("MMMM dd, yyyy, h:mm tt")}");
+                Console.WriteLine($"  Reservation Fee              : {reservation.TotalAmount:C}");
 
-                // Ask if user wants another reservation.
                 while (true)
                 {
                     Console.Write("\n" + "Want to Reserve another Table? (Y/N): ");
-
                     string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
                     if (answer == "Y")
@@ -309,7 +457,7 @@ namespace ReserveSystem
                         break;
                     }
 
-                    Console.WriteLine("Invalid input. Enter Y or N.");
+                    message.DisplayInRed("Invalid input. Enter Y or N.");
                 }
             }
         }
@@ -317,7 +465,6 @@ namespace ReserveSystem
         public void DisplayReservations()
         {
             Console.Clear();
-
             format.Line(); format.Title("Reservation Records"); format.Line();
 
             if (reservations.Count == 0)
@@ -328,7 +475,6 @@ namespace ReserveSystem
             }
 
             Console.WriteLine($"{"Reservation ID",-15} {"Customer Name",-20} {"Guests",-10} {"Date & Time",-22} {"Amount"}");
-
             format.Line();
 
             for (int i = 0; i < reservations.Count; i++)
@@ -348,24 +494,11 @@ namespace ReserveSystem
             Console.Clear();
 
             format.Line(); format.Title("Edit Reservation"); format.Line();
-
             Console.Write("\n" + "Enter Reservation ID: ");
+            
             string id = Console.ReadLine()?.Trim() ?? "";
 
-            Reservation? reservation = null;
-            int reservationIndex = -1;
-
-            for (int i = 0; i < reservations.Count; i++)
-            {
-                Reservation current = reservations.Get(i);
-
-                if (current.ID.Equals(id, StringComparison.OrdinalIgnoreCase))
-                {
-                    reservation = current;
-                    reservationIndex = i;
-                    break;
-                }
-            }
+            Reservation? reservation = FindReservation(id);
 
             if (reservation == null)
             {
@@ -383,6 +516,7 @@ namespace ReserveSystem
                 format.Line(); format.Title("Edit Reservation"); format.Line();
 
                 Console.WriteLine("\n" + $"Reservation ID : {reservation.ID}");
+                Console.WriteLine($"Table ID       : {reservation.TableID}");
                 Console.WriteLine($"Customer Name  : {reservation.CustomerName}");
                 Console.WriteLine($"Date & Time    : {reservation.ReservationDate}");
                 Console.WriteLine($"Guests         : {reservation.Guests}");
@@ -397,93 +531,92 @@ namespace ReserveSystem
                 switch (choice)
                 {
                     case "1":
+                    {
+                        string name;
+
+                        while (true)
                         {
-                            string name;
+                            Console.Write("\n" + "New Customer Name: ");
+                            name = Console.ReadLine()?.Trim() ?? "";
 
-                            do
+                            if (string.IsNullOrWhiteSpace(name) || name.Contains('|'))
                             {
-                                Console.Write("\n" + "New Customer Name: ");
-                                name = Console.ReadLine() ?? "";
-
-                            } while (string.IsNullOrWhiteSpace(name));
-
-                            reservation.CustomerName = name;
-
-                            message.DisplayInGreen("\n" + "Name updated successfully!");
-                            Console.ReadKey();
+                                message.DisplayInRed("Invalid customer name.");
+                                continue;
+                            }
 
                             break;
                         }
+
+                        reservation.CustomerName = name;
+                        SaveReservations();
+
+                        message.DisplayInGreen("\n" + "Name updated successfully!");
+                        Console.ReadKey();
+                        break;
+                    }
 
                     case "2":
+                    {
+                        DateTime newDate;
+
+                        while (true)
                         {
-                            DateTime newDate;
+                            Console.Write("\n" + "New Date & Time [MM/dd/yyyy h:mm tt]: ");
 
-                            while (true)
+                            string input = Console.ReadLine() ?? "";
+
+                            if (DateTime.TryParse(input, out newDate) && newDate > DateTime.Now)
                             {
-                                Console.Write("\n" + "New Date & Time [MM/dd/yyyy h:mm tt]: ");
-
-                                string input = Console.ReadLine() ?? "";
-
-                                if (DateTime.TryParse(input, out newDate) && newDate > DateTime.Now)
-                                {
-                                    break;
-                                }
-
-                                message.DisplayInRed("Invalid date/time.");
-                            }
-
-                            reservation.ReservationDate = newDate;
-
-                            message.DisplayInGreen("\n" + "Date and time updated successfully!");
-                            Console.ReadKey();
-
-                            break;
-                        }
-
-                    case "3":
-                        {
-                            int newGuests;
-
-                            while (true)
-                            {
-                                Console.Write("\n" + "New Number of Guests: ");
-
-                                if (int.TryParse(Console.ReadLine(), out newGuests) && newGuests > 0)
-                                {
-                                    break;
-                                }
-
-                                Console.WriteLine("Invalid guest count.");
-                            }
-
-                            TableReserve? assignedTable = null;
-
-                            for (int i = 0; i < tables.Count; i++)
-                            {
-                                TableReserve table = tables.Get(i);
-
-                                if (table.Reservation != null && table.Reservation.ID == reservation.ID)
-                                {
-                                    assignedTable = table;
-                                    break;
-                                }
-                            }
-
-                            if (assignedTable != null && newGuests > assignedTable.Capacity)
-                            {
-                                Console.WriteLine("\n" + $"This table can only accommodate {assignedTable.Capacity} guests.");
-                                Console.ReadKey();
                                 break;
                             }
 
-                            reservation.Guests = newGuests;
+                            message.DisplayInRed("Invalid date/time.");
+                        }
 
-                            message.DisplayInGreen("\n" + "Guest count updated successfully!");
+                        reservation.ReservationDate = newDate;
+
+                        SaveReservations();
+
+                        message.DisplayInGreen("\n" + "Date and time updated successfully!");
+                        Console.ReadKey();
+                        break;
+                    }
+
+                    case "3":
+                    {
+                        int newGuests;
+
+                        while (true)
+                        {
+                            Console.Write("\n" + "New Number of Guests: ");
+
+                            if (int.TryParse(Console.ReadLine(), out newGuests) && newGuests > 0)
+                            {
+                                break;
+                            }
+
+                            message.DisplayInRed("Invalid guest count.");
+                        }
+
+                        TableReserve? assignedTable = FindTable(reservation.TableID);
+
+                        if (assignedTable != null &&newGuests > assignedTable.Capacity)
+                        {
+                            message.DisplayInRed($"This table can only accommodate {assignedTable.Capacity} guests.");
+
                             Console.ReadKey();
-
                             break;
                         }
+
+                        reservation.Guests = newGuests;
+
+                        SaveReservations();
+
+                        message.DisplayInGreen("\n" + "Guest count updated successfully!");
+                        Console.ReadKey();
+                        break;
+                    }
 
                     case "4":
                         editing = false;
@@ -501,7 +634,9 @@ namespace ReserveSystem
         {
             Console.Clear();
 
-            format.Line(); format.Title("Delete Reservation"); format.Line();
+            format.Line();
+            format.Title("Delete Reservation");
+            format.Line();
 
             if (reservations.Count == 0)
             {
@@ -512,8 +647,9 @@ namespace ReserveSystem
 
             Console.Write("\n" + "Enter Reservation ID: ");
             string id = Console.ReadLine()?.Trim() ?? "";
-            
+
             int reservationIndex = -1;
+
             for (int i = 0; i < reservations.Count; i++)
             {
                 Reservation reservation = reservations.Get(i);
@@ -533,58 +669,38 @@ namespace ReserveSystem
             }
 
             Reservation selectedReservation = reservations.Get(reservationIndex);
-
-            // Find the table assigned to this reservation
-            TableReserve? assignedTable = null;
-
-            for (int i = 0; i < tables.Count; i++)
-            {
-                TableReserve table = tables.Get(i);
-
-                if (table.Reservation != null && table.Reservation.ID == selectedReservation.ID)
-                {
-                    assignedTable = table;
-                    break;
-                }
-            }
-
+            TableReserve? assignedTable = FindTable(selectedReservation.TableID);
 
             format.SubTitle("Reservation" + "\n");
+
             Console.WriteLine($"Reservation ID : {selectedReservation.ID}");
             Console.WriteLine($"Customer Name  : {selectedReservation.CustomerName}");
             Console.WriteLine($"Guests         : {selectedReservation.Guests}");
             Console.WriteLine($"Date & Time    : {selectedReservation.ReservationDate.ToString("MMMM dd, yyyy, h:mm tt")}");
+            Console.WriteLine($"Table ID       : {selectedReservation.TableID}");
 
-            if (assignedTable != null)
-            {
-                Console.WriteLine($"Table ID       : {assignedTable.ID}");
-            }
-
-            // Confirm deletion.
             while (true)
             {
                 Console.Write("\nDelete this reservation? (Y/N): ");
-
                 string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
 
                 if (answer == "Y")
                 {
-                    // Remove the reservation.
                     reservations.RemoveAt(reservationIndex);
 
-                    // Release the assigned table.
-                    if (assignedTable != null)
+                    if (assignedTable != null && assignedTable.Reservation != null && assignedTable.Reservation.ID == selectedReservation.ID)
                     {
                         assignedTable.Reservation = null;
                     }
 
-                    message.DisplayInGreen("\n" + "Reservation deleted successfully! ");
+                    SaveReservations();
+
+                    message.DisplayInGreen("\n" + "Reservation deleted successfully!");
                     Console.WriteLine("Table is now available.");
 
                     Console.ReadKey();
                     return;
                 }
-                
                 else if (answer == "N")
                 {
                     message.DisplayInGreen("\n" + "Deletion cancelled.");
@@ -598,13 +714,13 @@ namespace ReserveSystem
 
         public Reservation? FindReservationByTableID(string tableID)
         {
-            for (int i = 0; i < tables.Count; i++)
+            for (int i = 0; i < reservations.Count; i++)
             {
-                TableReserve table = tables.Get(i);
+                Reservation reservation = reservations.Get(i);
 
-                if (table.ID.Equals(tableID, StringComparison.OrdinalIgnoreCase))
+                if (reservation.TableID.Equals(tableID, StringComparison.OrdinalIgnoreCase))
                 {
-                    return table.Reservation;
+                    return reservation;
                 }
             }
 
@@ -621,6 +737,7 @@ namespace ReserveSystem
             }
 
             nextReservation = 1;
+            SaveReservations();
         }
     }
-}
+}                 

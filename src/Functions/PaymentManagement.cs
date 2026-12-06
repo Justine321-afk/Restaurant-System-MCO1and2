@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 using Libraries;
@@ -97,8 +96,7 @@ namespace PaymentSystem
                 for (int i = 0; i < payments.Count; i++)
                 {
                     Payment payment = payments.Get(i);
-
-                    writer.WriteLine($"{payment.ID}|{payment.ReferenceID}|{payment.PaymentType}|{payment.PaymentMethod}|{payment.Amount}|{payment.PaymentDate:O}");
+                    writer.WriteLine($"{payment.ID} | {payment.ReferenceID} | {payment.PaymentType} | {payment.PaymentMethod} | {payment.Amount} | {payment.PaymentDate:O}");
                 }
             }
         }
@@ -131,6 +129,7 @@ namespace PaymentSystem
 
                     if (order != null) order.AmountPaid += payment.Amount;
                 }
+                
                 else if (payment.PaymentType == "Reservation")
                 {
                     for (int j = 0; j < reservationManagement.ReservationCount; j++)
@@ -165,7 +164,7 @@ namespace PaymentSystem
 
                 header.Line();
 
-                Console.Write("\nEnter an option: ");
+                Console.Write("\n" + "Enter an option: ");
 
                 if (!int.TryParse(Console.ReadLine(), out int option))
                 {
@@ -182,6 +181,7 @@ namespace PaymentSystem
                     case 4: run = false; break;
                     default: message.DisplayInRed("Invalid option."); Console.ReadKey(); break;
                 }
+                
             } while (run);
         }
 
@@ -198,7 +198,10 @@ namespace PaymentSystem
 
                 Console.Write("\nSelect Method of Payment: ");
 
-                if (int.TryParse(Console.ReadLine(), out int option) && option >= 1 && option <= paymentMethods.Length) return paymentMethods[option - 1];
+                if (int.TryParse(Console.ReadLine(), out int option) && option >= 1 && option <= paymentMethods.Length)
+                {
+                    return paymentMethods[option - 1];
+                }
 
                 message.DisplayInRed("Invalid payment method.");
                 Console.ReadKey();
@@ -210,10 +213,10 @@ namespace PaymentSystem
         {
             Console.Clear();
             header.Line(); header.Title("Order Payment"); header.Line();
-
-            Console.Write("\nEnter Order ID: ");
+            
+            Console.Write("\n" + "Enter Order ID: ");
             string id = Console.ReadLine()?.Trim() ?? "";
-
+            
             Order? order = orderManagement.FindOrder(id);
 
             if (order == null)
@@ -251,9 +254,12 @@ namespace PaymentSystem
                 {
                     Console.WriteLine($"\nRemaining Balance: ${order.RemainingBalance:F2}");
                     Console.Write("Amount to Pay: $");
-
-                    if (decimal.TryParse(Console.ReadLine(), out amount) && amount > 0 && amount <= order.RemainingBalance) break;
-
+                    
+                    if (decimal.TryParse(Console.ReadLine(), out amount) && amount > 0 && amount <= order.RemainingBalance)
+                    {
+                        break;
+                    }
+                    
                     message.DisplayInRed("Invalid amount. Payment must be greater than 0 and not exceed the remaining balance.");
                 }
 
@@ -367,7 +373,11 @@ namespace PaymentSystem
                     Console.WriteLine($"\nRemaining Balance: ${reservation.RemainingBalance:F2}");
                     Console.Write("Amount to Pay: $");
 
-                    if (decimal.TryParse(Console.ReadLine(), out amount) && amount > 0 && amount <= reservation.RemainingBalance) break;
+                    if (decimal.TryParse(Console.ReadLine(), out amount) && amount > 0 && amount <= reservation.RemainingBalance) 
+                    {
+                        break;
+                    }
+                    
                     message.DisplayInRed("Invalid amount. Payment must be greater than 0 and not exceed the remaining balance.");
                 }
 

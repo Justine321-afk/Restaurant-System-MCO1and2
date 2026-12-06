@@ -13,11 +13,18 @@ namespace OrderingSystem
         private Format.System format = new Format.System();
 
         // Custom ADTs For Managing Menu Items & Orders
+
+        // Custom MyList ADT
         private MyList<Menu> menuItems = new MyList<Menu>();
         private MyList<Order> allOrders = new MyList<Order>();
+
+        // Custom MyQueue and MyPriorityQueue ADT
         private MyQueue<Order> regularOrder = new MyQueue<Order>(100);
-        private MyMap<string, Order> orderLookup = new MyMap<string, Order>();
         private MyPriorityQueue<Order> priorityOrder = new MyPriorityQueue<Order>();
+
+        // Custom MyMap, MyStack, MySet ADT
+        private MyMap<string, Order> orderLookup = new MyMap<string, Order>();
+        private MyStack<Order> deletedOrders = new MyStack<Order>();
 
         private int nextOrder = 1;
 
@@ -121,8 +128,8 @@ namespace OrderingSystem
                 format.Line(); format.Title("Order Management"); format.Line();
                 Console.Write("\n");
 
-                Console.WriteLine($"  {"1. Create Order",-28} {"4. Return to Main Menu",-10}");
-                Console.WriteLine($"  {"2. Edit Order",-28}");
+                Console.WriteLine($"  {"1. Create Order",-28} {"4. Undo Last Deletion",-10}");
+                Console.WriteLine($"  {"2. Edit Order",-28} {"5. Return to Main Menu",-10}");
                 Console.WriteLine($"  {"3. Delete Order",-28}" + "\n");
 
                 format.Line();
@@ -141,12 +148,12 @@ namespace OrderingSystem
                     case 1: CreateOrder(); break;
                     case 2: EditOrder(); break;
                     case 3: DeleteOrder(); break;
-                    case 4: run = false; break;
-                    default: break;
+                    case 4: UndoDeleteOrder(); break;
+                    case 5: run = false; break;
+                    default: message.DisplayInRed("Invalid option."); Console.ReadKey(); break;
                 }
 
             } while (run);
-
         }
 
         // Displays the menu items loaded into the menuItems collection
@@ -367,9 +374,9 @@ namespace OrderingSystem
             Console.WriteLine("\n");
             format.SubTitle("Order Receipt");
             Console.WriteLine("\n");
-            
+
             DisplayOrder(order); // Displays the order receipt
-            
+
             Console.WriteLine("\nOrders saved at: " + Path.GetFullPath("orders.txt"));
             Console.ReadKey();
         }
@@ -458,10 +465,10 @@ namespace OrderingSystem
                 Console.WriteLine($"  {"Total",-20}{';',-5}{order.Total,-10:C}" + "\n");
 
                 Console.WriteLine("EDIT OPTIONS:" + "\n");
-                Console.WriteLine($"{"  [ 1 ] Edit Customer Name",-30} {"[ 5 ] Edit Order Type",-20}");
-                Console.WriteLine($"{"  [ 2 ] Replace Food Item",-30} {"[ 6 ] View Full Receipt",-20}");
-                Console.WriteLine($"{"  [ 3 ] Edit Quantity",-30} {"[ 7 ] Return",-20}");
-                Console.WriteLine($"{"  [ 4 ] Edit Priority",-30}");
+                Console.WriteLine($"{"  1. Edit Customer Name",-30} {"5. Edit Order Type",-20}");
+                Console.WriteLine($"{"  2. Replace Food Item",-30} {"6. View Full Receipt",-20}");
+                Console.WriteLine($"{"  3. Edit Quantity",-30} {"7. Return",-20}");
+                Console.WriteLine($"{"  4. Edit Priority",-30}");
 
                 Console.Write("\n" + "Choose an option: ");
                 string choice = Console.ReadLine() ?? "";
@@ -726,16 +733,18 @@ namespace OrderingSystem
 
                 if (answer == "Y")
                 {
+                    deletedOrders.Push(selectedOrder);
                     allOrders.RemoveAt(orderIndex);
                     orderLookup.Remove(selectedOrder.ID);
 
                     RebuildOrderQueues();
                     SaveOrders();
 
-                    message.DisplayInGreen("\n" + "Order deleted successfully!");
+                    message.DisplayInGreen("\nOrder deleted successfully!");
                     Console.ReadKey();
                     return;
                 }
+
                 else if (answer == "N")
                 {
                     message.DisplayInRed("\n" + "Deletion cancelled!");
@@ -820,7 +829,7 @@ namespace OrderingSystem
                 }
             }
         }
-        
+
         public void LoadOrders()
         {
             allOrders.Clear();
@@ -934,10 +943,70 @@ namespace OrderingSystem
             orderLookup = new MyMap<string, Order>();
             regularOrder = new MyQueue<Order>(100);
             priorityOrder = new MyPriorityQueue<Order>();
+            deletedOrders = new MyStack<Order>();
 
             nextOrder = 1;
 
             SaveOrders();
+        }
+
+        // Undo the most recently deleted order
+        public void UndoDeleteOrder()
+        {
+            Console.Clear();
+
+            format.Line(); format.Title("Undo Last Deletion"); format.Line();
+
+            if (deletedOrders.IsEmpty)
+            {
+                message.DisplayInRed("\nNo deleted orders available to restore.");
+                Console.ReadKey();
+                return;
+            }
+
+            Order order = deletedOrders.Peek();
+
+            Console.WriteLine($"\n{"Order ID",-20}{':',-5}{order.ID,-10}");
+            Console.WriteLine($"{"Customer Name",-20}{':',-5}{order.CustomerName,-10}");
+            Console.WriteLine($"{"Total",-20}{':',-5}{order.Total,-10:C}");
+
+            while (true)
+            {
+                Console.Write("\nRestore this deleted order? (Y/N): ");
+                string answer = Console.ReadLine()?.Trim().ToUpper() ?? "";
+
+                if (answer == "Y")
+                {
+                    // Retrieve the deleted order.
+                    Order restoredOrder = deletedOrders.Pop();
+
+                    // Restore the order to the main collection.
+                    allOrders.Add(restoredOrder);
+                    orderLookup.Add(restoredOrder.ID, restoredOrder);
+
+                    // Update the next order counter if necessary.
+                    if (restoredOrder.Number >= nextOrder)
+                    {
+                        nextOrder = restoredOrder.Number + 1;
+                    }
+
+                    // Rebuild queues and save the restored order.
+                    RebuildOrderQueues();
+                    SaveOrders();
+
+                    message.DisplayInGreen("\nOrder restored successfully!");
+                    Console.ReadKey();
+                    return;
+                }
+                else if (answer == "N")
+                {
+                    message.DisplayInRed("\nRestoration cancelled.");
+                    Console.ReadKey();
+                    return;
+                }
+
+                message.DisplayInRed("Invalid input. Enter Y or N.");
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+
 using System;
 using Libraries;
 
@@ -21,7 +22,11 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
     {
         public Menu Item { get; set; }
         public int Quantity { get; set; }
-        public decimal SubTotal { get { return Item.Price * Quantity; } }
+
+        public decimal SubTotal
+        {
+            get { return Item.Price * Quantity; }
+        }
 
         public OrderItem(Menu item, int quantity)
         {
@@ -40,7 +45,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
         }
     }
 
-    public class Order : IComparable<Order> // This class represents the whole Order, it is IComparable because it handles Priorities
+    public class Order : IComparable<Order> // This class represents the whole Order and handles priorities
     {
         public string ID { get; set; }
         public string CustomerName { get; set; }
@@ -53,7 +58,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
 
         public decimal RemainingBalance
         {
-            get { return Total - AmountPaid; }
+            get { return Math.Max(0, Total - AmountPaid); }
         }
 
         public string PaymentStatus
@@ -61,10 +66,14 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
             get
             {
                 if (AmountPaid <= 0)
+                {
                     return "Unpaid";
+                }
 
                 if (AmountPaid >= Total)
+                {
                     return "Paid";
+                }
 
                 return "Partially Paid";
             }
@@ -79,7 +88,6 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
                 for (int i = 0; i < Items.Count; i++)
                 {
                     OrderItem item = Items.Get(i);
-
                     total += item.SubTotal;
                 }
 
@@ -101,7 +109,6 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
         public void AddItem(Menu menu, int quantity)
         {
             OrderItem item = new OrderItem(menu, quantity);
-
             Items.Add(item);
         }
 
@@ -121,7 +128,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
         }
     }
 
-    public class TableReserve // This class represents the part of Reservation Class
+    public class TableReserve // This class represents a restaurant table
     {
         public string ID { get; set; }
         public int Capacity { get; set; }
@@ -135,7 +142,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
 
         public decimal ReservationFee
         {
-            get { return 50 + (Capacity - 2) * 10; }
+            get { return 50 + Math.Max(0, Capacity - 2) * 10; }
         }
 
         public TableReserve(string id, int capacity)
@@ -149,15 +156,17 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
     public class Reservation // This class represents the whole Reservation
     {
         public string ID { get; set; }
+        public string TableID { get; set; }
         public string CustomerName { get; set; }
         public DateTime ReservationDate { get; set; }
         public int Guests { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal AmountPaid { get; set; }
 
-        public Reservation(string id, string customerName, DateTime reservationDate, int guests)
+        public Reservation(string id, string customerName, DateTime reservationDate, int guests, string tableID = "")
         {
             ID = id;
+            TableID = tableID;
             CustomerName = customerName;
             ReservationDate = reservationDate;
             Guests = guests;
@@ -165,7 +174,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
 
         public decimal RemainingBalance
         {
-            get { return TotalAmount - AmountPaid; }
+            get { return Math.Max(0, TotalAmount - AmountPaid); }
         }
 
         public string PaymentStatus
@@ -187,7 +196,7 @@ namespace Objects // Used to represent a specific class instead of hardcoding ev
         }
     }
 
-    public class Payment // This class represents the payment
+    public class Payment // This class represents a payment transaction
     {
         public string ID { get; set; }
         public string ReferenceID { get; set; }

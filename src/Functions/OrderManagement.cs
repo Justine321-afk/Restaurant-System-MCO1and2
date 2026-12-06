@@ -380,9 +380,6 @@ namespace OrderingSystem
             Console.WriteLine("\n");
 
             DisplayOrder(order);
-
-            Console.WriteLine("\nOrders saved at: " + Path.GetFullPath("orders.txt"));
-            Console.ReadKey();
         }
         // The Order Receipt
         public void DisplayOrder(Order order)

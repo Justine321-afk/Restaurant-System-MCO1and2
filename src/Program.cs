@@ -15,15 +15,20 @@ class Program
         Format.Message message = new Format.Message();
         Format.System format = new Format.System();
 
+        // Initialize the main management systems.
         OrderManagement order = new OrderManagement();
         ReservationManagement reserve = new ReservationManagement();
-        PaymentManagement pay = new PaymentManagement(order, reserve);
-        HistoryManagement history = new HistoryManagement(order, reserve, pay);
-        AdminManagement admin = new AdminManagement(order, reserve, pay);
 
-        // Loads saved data when the program starts.
+        // Load saved data before initializing Payment Management.
         order.LoadMenu();
         order.LoadOrders();
+
+        // Load payment records after orders and reservations are available.
+        PaymentManagement pay = new PaymentManagement(order, reserve);
+
+        // Initialize the remaining management systems.
+        HistoryManagement history = new HistoryManagement(order, reserve, pay);
+        AdminManagement admin = new AdminManagement(order, reserve, pay);
 
         bool running = true;
 
@@ -51,13 +56,35 @@ class Program
 
             switch (option)
             {
-                case 1: order.DisplayOrderSystem(); break;
-                case 2: reserve.DisplayReservationMenu(); break;
-                case 3: pay.DisplayPaymentMenu(); break;
-                case 4: history.DisplayHistoryMenu(); break;
-                case 5: admin.DisplayAdminMenu(); break;
-                case 6: message.DisplayInGreen("Thank you for using our program."); running = false; break;
-                default: message.DisplayInRed("Invalid option. Try again: "); Console.ReadKey(); break;
+                case 1:
+                    order.DisplayOrderSystem();
+                    break;
+
+                case 2:
+                    reserve.DisplayReservationMenu();
+                    break;
+
+                case 3:
+                    pay.DisplayPaymentMenu();
+                    break;
+
+                case 4:
+                    history.DisplayHistoryMenu();
+                    break;
+
+                case 5:
+                    admin.DisplayAdminMenu();
+                    break;
+
+                case 6:
+                    message.DisplayInGreen("Thank you for using our program.");
+                    running = false;
+                    break;
+
+                default:
+                    message.DisplayInRed("Invalid option. Try again: ");
+                    Console.ReadKey();
+                    break;
             }
 
         } while (running);
